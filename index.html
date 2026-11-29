@@ -35,6 +35,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   background: var(--bg); color: var(--ink);
   font-family: var(--body); font-weight: 600; font-size: 16px; line-height: 1.5;
@@ -160,6 +161,19 @@ summary { cursor: pointer; font-weight: 800; color: var(--pink); }
   font-size: 1.2rem; padding: 14px; border-radius: 18px; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
 }
 .go:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18); }
+.who-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.who-btn {
+  border: 2px solid var(--line); background: var(--bg); border-radius: 16px; padding: 12px 8px;
+  font-family: var(--display); font-weight: 600; font-size: 1.1rem;
+}
+.who-btn:hover { border-color: var(--pink); }
+.who-btn.on { background: var(--pink); border-color: var(--pink); color: #fff; }
+#pin {
+  width: 100%; font: inherit; font-weight: 700; font-size: 1.2rem; letter-spacing: 0.2em; padding: 12px 16px; margin-bottom: 8px;
+  border-radius: 16px; border: 2px solid var(--line); background: var(--bg); color: var(--ink);
+}
+#pin:focus { outline: none; border-color: var(--pink); }
+.err { color: var(--pink); min-height: 1.4em; margin: 0 0 8px; font-weight: 800; }
 @media (max-width: 420px) {
   .card { padding: 14px; }
   .month { padding: 8px; }
@@ -185,7 +199,7 @@ summary { cursor: pointer; font-weight: 800; color: var(--pink); }
       <circle cx="25" cy="17" r="2.2" fill="#5a0f35"/>
       <circle cx="21.5" cy="22" r="2.2" fill="#5a0f35"/>
     </symbol>
-    <symbol id="pin" viewBox="0 0 40 100">
+    <symbol id="bpin" viewBox="0 0 40 100">
       <path d="M20 2c6 0 9 5 9 11 0 6-3 9-5 13 3 5 11 15 11 34 0 22-6 34-15 34S5 83 5 61c0-19 8-29 11-34-2-4-5-7-5-14C11 7 14 2 20 2z" fill="#fff" stroke="#2c1d4d" stroke-width="3" stroke-linejoin="round"/>
       <rect x="13.5" y="25" width="13" height="5" fill="#ff5fa2"/>
       <rect x="13" y="33" width="14" height="4" fill="#ff5fa2"/>
@@ -197,7 +211,7 @@ summary { cursor: pointer; font-weight: 800; color: var(--pink); }
   <header>
     <div class="title">
       <div class="pins" aria-hidden="true">
-        <svg><use href="#pin"/></svg><svg><use href="#pin"/></svg><svg><use href="#pin"/></svg>
+        <svg><use href="#bpin"/></svg><svg><use href="#bpin"/></svg><svg><use href="#bpin"/></svg>
       </div>
       <div>
         <h1>Bowling Naptár</h1>
@@ -210,8 +224,9 @@ summary { cursor: pointer; font-weight: 800; color: var(--pink); }
   <section class="card">
     <div class="step-label"><span class="n">1</span><h2>Ki vagy te?</h2></div>
     <div class="name-row">
-      <input id="name" type="text" maxlength="30" autocomplete="nickname" placeholder="Írd be a neved (pl. Zsófi)">
-      <span class="status" id="status" role="status">Kapcsolódás…</span>
+      <b id="who" style="flex:1 1 200px">Nem vagy bejelentkezve</b>
+      <span class="status" id="status" role="status">Töltés…</span>
+      <button class="chip" id="logout" type="button" hidden>Kilépés</button>
     </div>
   </section>
 
@@ -245,12 +260,26 @@ summary { cursor: pointer; font-weight: 800; color: var(--pink); }
   </section>
 </div>
 
+<div class="overlay" id="login" hidden style="z-index:60">
+  <form class="modal" id="loginForm" autocomplete="off">
+    <h2>Ki vagy te?</h2>
+    <p style="margin:0 0 12px">Koppints a neved.</p>
+    <div class="who-grid" id="nameBtns"></div>
+    <div id="pinBox" hidden>
+      <p id="pinHint" style="margin:14px 0 8px"></p>
+      <input id="pin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN-kód" autocomplete="off">
+      <p id="loginErr" class="err" role="alert"></p>
+      <button class="go" type="submit">Belépés</button>
+    </div>
+  </form>
+</div>
+
 <div class="overlay" id="intro" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="introTitle">
     <h2 id="introTitle">Szia! Gyere bowlingozni!</h2>
     <p style="margin:0">Segíts kitalálni, melyik napon jó mindenkinek. Ez így megy:</p>
     <ol>
-      <li><span>Írd be a <b>neved</b> az első dobozba, hogy lássuk, ki vagy.</span></li>
+      <li><span>Válaszd ki a <b>neved</b>, és add meg a <b>PIN-kódod</b>, hogy lássuk, ki vagy.</span></li>
       <li><span>A naptárban <b>koppints minden napra</b>, amikor ráérsz. A nap bowlinggolyóvá változik. Újra koppintva visszavonhatod.</span></li>
       <li><span>Nem kell semmit elmenteni, <b>magától mentődik</b>. Később bármikor visszajöhetsz és módosíthatsz.</span></li>
       <li><span>Alul látod, <b>melyik nap a legjobb</b>, és hogy kik érnek rá.</span></li>
@@ -285,20 +314,11 @@ summary { cursor: pointer; font-weight: 800; color: var(--pink); }
   /* intro */
   var seen = false;
   try { seen = localStorage.getItem("bowling-intro") === "1"; } catch (e) {}
-  if (!seen) $("intro").hidden = false;
   function closeIntro() { $("intro").hidden = true; try { localStorage.setItem("bowling-intro", "1"); } catch (e) {} }
   $("introGo").onclick = closeIntro;
   $("helpBtn").onclick = function () { $("intro").hidden = false; };
 
   function setStatus(msg, cls) { var s = $("status"); s.textContent = msg; s.className = "status" + (cls ? " " + cls : ""); }
-  function refreshStatus() {
-    if (!db) return;
-    if (!canWrite) return setStatus("Csak megtekintés", "warn");
-    if (!me.name.trim()) return setStatus("Írd be a neved a mentéshez", "warn");
-    if (saving || dirty) return setStatus("Mentés…");
-    setStatus("Mentve ✓", "ok");
-  }
-
   /* data */
   function counts() {
     var c = {}, who = {};
@@ -338,7 +358,7 @@ summary { cursor: pointer; font-weight: 800; color: var(--pink); }
         b.appendChild(el("span", "num", String(x.d.getUTCDate())));
         var ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), u = document.createElementNS(ns, "use");
         s.setAttribute("class", "ball"); u.setAttribute("href", "#ball"); s.appendChild(u); b.appendChild(s);
-        if (n) b.appendChild(el("span", "badge", String(n)));
+        if (n - (on ? 1 : 0) > 0) b.appendChild(el("span", "badge", String(n - (on ? 1 : 0))));
         g.appendChild(b);
       });
       box.appendChild(g); host.appendChild(box);
@@ -386,31 +406,42 @@ summary { cursor: pointer; font-weight: 800; color: var(--pink); }
   function render() { var c = counts(); renderCalendar(c); renderSummary(c); refreshStatus(); }
 
   /* saving */
-  function touch() { dirty = true; render(); if (db && canWrite && myDoc && me.name.trim()) { clearTimeout(timer); timer = setTimeout(save, 700); } }
+  var token = null;
+  try { token = localStorage.getItem("bowling-token"); } catch (e) {}
+  function api(method, url, body) {
+    return fetch(url, {
+      method: method,
+      headers: Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); });
+  }
+  function touch() { dirty = true; render(); clearTimeout(timer); timer = setTimeout(save, 600); }
   async function save() {
+    if (!token) return;
     if (saving) { timer = setTimeout(save, 400); return; }
-    if (!dirty || !me.name.trim()) return;
+    if (!dirty) return;
     saving = true; dirty = false; refreshStatus();
     try {
-      await myDoc.set({ name: me.name.trim(), dates: Object.keys(me.dates).sort(), updated: Date.now() });
-    } catch (e) {
-      dirty = true;
-      if (e && e.code === "invalid_argument") { canWrite = false; }
-      setStatus(canWrite ? "Nem sikerült menteni" : "Csak megtekintés", "warn");
-      saving = false; return;
-    }
+      var r = await api("PUT", "/api/me", { dates: Object.keys(me.dates).sort() });
+      if (r.status === 401) { saving = false; return showLogin(); }
+      if (r.status !== 200) throw new Error("save");
+    } catch (e) { dirty = true; saving = false; setStatus("Nem sikerült menteni", "warn"); return; }
     saving = false;
-    if (dirty) { timer = setTimeout(save, 300); } else refreshStatus();
+    if (dirty) timer = setTimeout(save, 300); else refreshStatus();
+  }
+  function refreshStatus() {
+    if (!token) return;
+    if (saving || dirty) return setStatus("Mentés…");
+    setStatus("Mentve ✓", "ok");
   }
 
   /* events */
   $("months").addEventListener("click", function (e) {
-    var b = e.target.closest(".day"); if (!b) return;
+    var b = e.target.closest(".day"); if (!b || !token) return;
     var k = b.dataset.k;
     if (me.dates[k]) delete me.dates[k]; else me.dates[k] = true;
     touch();
   });
-  $("name").addEventListener("input", function (e) { me.name = e.target.value; touch(); });
   $("weekends").onclick = function () {
     var we = days.filter(function (x) { var w = x.d.getUTCDay(); return w === 0 || w === 6; });
     var allOn = we.every(function (x) { return me.dates[x.k]; });
@@ -420,36 +451,75 @@ summary { cursor: pointer; font-weight: 800; color: var(--pink); }
   $("all").onclick = function () { days.forEach(function (x) { me.dates[x.k] = true; }); touch(); };
   $("none").onclick = function () { me.dates = {}; touch(); };
 
-  render();
+  /* login */
+  var NAMES = ["Ricsi", "Viktor", "Máté", "Laci", "Márk", "Robi"];
+  var picked = null, hasPin = {};
+  function showLogin() {
+    token = null; try { localStorage.removeItem("bowling-token"); } catch (e) {}
+    me = { name: "", dates: {} }; others = []; render();
+    $("who").textContent = "Nem vagy bejelentkezve";
+    $("logout").hidden = true;
+    setStatus("Jelentkezz be", "warn");
+    $("login").hidden = false; $("pinBox").hidden = true; $("loginErr").textContent = "";
+    var host = $("nameBtns"); host.textContent = "";
+    NAMES.forEach(function (n) {
+      var b = el("button", "who-btn", n); b.type = "button";
+      b.onclick = function () {
+        picked = n; $("pinBox").hidden = false; $("loginErr").textContent = "";
+        $("pinHint").textContent = hasPin[n]
+          ? "Szia " + n + "! Add meg a PIN-kódod."
+          : "Szia " + n + "! Először jársz itt, válassz egy 4–8 jegyű PIN-kódot. Ezt kell majd megadnod, ha legközelebb visszajössz.";
+        Array.prototype.forEach.call(host.children, function (c) { c.classList.toggle("on", c === b); });
+        $("pin").value = ""; $("pin").focus();
+      };
+      host.appendChild(b);
+    });
+    api("GET", "/api/users").then(function (u) { hasPin = u || {}; });
+  }
+  function enter(name) {
+    me.name = name;
+    $("login").hidden = true;
+    $("who").textContent = "Bejelentkezve: " + name;
+    $("logout").hidden = false;
+    if (!seen) $("intro").hidden = false;
+    refresh();
+  }
+  async function refresh() {
+    if (!token) return;
+    var r;
+    try { r = await api("GET", "/api/data"); } catch (e) { return setStatus("Nincs kapcsolat", "warn"); }
+    if (r.status === 401) return showLogin();
+    if (r.status !== 200) return;
+    others = [];
+    Object.keys(r.users).forEach(function (n) {
+      var dates = {}; r.users[n].forEach(function (k) { dates[k] = true; });
+      if (n === r.me) { if (!loaded) { me.dates = dates; loaded = true; } }
+      else others.push({ name: n, dates: dates });
+    });
+    render();
+    if (!saving && !dirty) refreshStatus();
+  }
+  $("loginForm").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    if (!picked) return;
+    var pin = $("pin").value.trim();
+    if (!/^\d{4,8}$/.test(pin)) { $("loginErr").textContent = "A PIN 4–8 számjegy legyen."; return; }
+    var r = await api("POST", "/api/login", { name: picked, pin: pin });
+    if (r.status === 200) {
+      token = r.token; try { localStorage.setItem("bowling-token", token); } catch (e2) {}
+      loaded = false; enter(r.name);
+    } else if (r.status === 401) { $("loginErr").textContent = "Rossz PIN. Próbáld újra."; }
+    else if (r.status === 429) { $("loginErr").textContent = "Túl sok próbálkozás. Várj egy percet."; }
+    else { $("loginErr").textContent = "Nem sikerült a bejelentkezés."; }
+  });
+  $("logout").onclick = async function () { try { await api("POST", "/api/logout"); } catch (e) {} showLogin(); };
 
-  /* connect */
-  (async function () {
-    var user = await claude.use("user");
-    db = await claude.use("db");
-    myId = user ? await user.id() : null;
-    if (!db || !myId) { db = null; setStatus("Jelentkezz be a mentéshez", "warn"); return; }
-    try { if (user.can) { var w = await user.can("data.write"); if (w === false) canWrite = false; } } catch (e) {}
-    myDoc = db.collection("availability").doc(myId);
-    var slow = setTimeout(function () { setStatus("Lassan válaszol a szerver…", "warn"); }, 10000);
-    db.collection("availability").onSnapshot(function (snap) {
-      if (!snap.metadata.fromCache) clearTimeout(slow);
-      others = [];
-      snap.docs.forEach(function (d) {
-        var v = d.data() || {};
-        var dates = {};
-        (Array.isArray(v.dates) ? v.dates : []).forEach(function (k) { if (typeof k === "string") dates[k] = true; });
-        var name = typeof v.name === "string" ? v.name.trim() : "";
-        if (d.id === myId) {
-          if (!loaded && !dirty) {
-            loaded = true; me.name = name; me.dates = dates;
-            $("name").value = name;
-          }
-        } else if (name) others.push({ id: d.id, name: name, dates: dates });
-      });
-      loaded = true;
-      render();
-    }, function () { setStatus("Nem érhető el az adatbázis", "warn"); });
-    refreshStatus();
-  })();
+  render();
+  if (token) {
+    api("GET", "/api/data").then(function (r) {
+      if (r.status === 200) { loaded = false; enter(r.me); } else showLogin();
+    }).catch(function () { showLogin(); });
+  } else showLogin();
+  setInterval(function () { if (token && !saving && !dirty) refresh(); }, 15000);
 })();
 </script>
