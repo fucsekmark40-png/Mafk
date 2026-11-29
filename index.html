@@ -1,0 +1,455 @@
+<title>Bowling Naptár</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: one centered column, header with pins, name card, two-month calendar grid, then a summary of the best days. */
+:root {
+  --bg: #f4f0ff;
+  --card: #ffffff;
+  --ink: #2c1d4d;
+  --muted: #6f6590;
+  --line: #e3dcf7;
+  --pink: #ff5fa2;
+  --pink-soft: #ffe0ee;
+  --mint: #3cc9a5;
+  --mint-soft: #d8f6ee;
+  --sun: #ffc83d;
+  --sky-soft: #e4f0ff;
+  --lane: #fff4dc;
+  --shadow: 0 6px 0 rgba(44, 29, 77, 0.08);
+  --display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1a1230; --card: #261b45; --ink: #f3edff; --muted: #b3a6d9; --line: #3b2d66;
+    --pink: #ff74b0; --pink-soft: #4a2250; --mint: #4fdcb7; --mint-soft: #1d4a47;
+    --sun: #ffd25e; --sky-soft: #23305e; --lane: #3a2b4f; --shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1a1230; --card: #261b45; --ink: #f3edff; --muted: #b3a6d9; --line: #3b2d66;
+  --pink: #ff74b0; --pink-soft: #4a2250; --mint: #4fdcb7; --mint-soft: #1d4a47;
+  --sun: #ffd25e; --sky-soft: #23305e; --lane: #3a2b4f; --shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--body); font-weight: 600; font-size: 16px; line-height: 1.5;
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 56px;
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: balance; line-height: 1.15; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
+
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.title { display: flex; align-items: flex-end; gap: 14px; min-width: 0; }
+.pins { display: flex; align-items: flex-end; gap: 2px; flex: none; }
+.pins svg { width: 26px; height: 64px; }
+.pins svg:nth-child(2) { width: 30px; height: 74px; }
+h1 { font-size: clamp(1.9rem, 6vw, 2.7rem); color: var(--pink); }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 0.98rem; }
+.help-btn {
+  border: 2px solid var(--line); background: var(--card); border-radius: 999px; padding: 8px 16px;
+  font-weight: 800; box-shadow: var(--shadow);
+}
+.help-btn:hover { border-color: var(--pink); }
+
+.card {
+  background: var(--card); border: 2px solid var(--line); border-radius: 24px;
+  padding: 18px; box-shadow: var(--shadow); min-width: 0;
+}
+.step-label { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.step-label .n {
+  width: 30px; height: 30px; border-radius: 50%; background: var(--pink); color: #fff;
+  display: grid; place-items: center; font-family: var(--display); font-weight: 700; flex: none;
+}
+.step-label h2 { font-size: 1.25rem; }
+.name-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+#name {
+  flex: 1 1 220px; min-width: 0; font: inherit; font-weight: 700; padding: 12px 16px;
+  border-radius: 16px; border: 2px solid var(--line); background: var(--bg); color: var(--ink);
+}
+#name::placeholder { color: var(--muted); font-weight: 600; }
+#name:focus { outline: none; border-color: var(--pink); }
+.status {
+  font-size: 0.9rem; font-weight: 800; padding: 6px 12px; border-radius: 999px;
+  background: var(--sky-soft); color: var(--ink);
+}
+.status.ok { background: var(--mint-soft); }
+.status.warn { background: var(--pink-soft); }
+
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.chip {
+  border: 2px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 0.92rem;
+}
+.chip:hover { border-color: var(--mint); }
+.count { margin-left: auto; font-family: var(--display); font-weight: 600; color: var(--pink); }
+
+.months { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+.month { background: var(--lane); border-radius: 20px; padding: 12px; min-width: 0; }
+.month h3 { font-size: 1.15rem; margin-bottom: 8px; text-align: center; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.dow { text-align: center; font-size: 0.78rem; font-weight: 800; color: var(--muted); padding-bottom: 2px; }
+.day {
+  position: relative; aspect-ratio: 1 / 1.05; border-radius: 14px; border: 2px solid var(--line);
+  background: var(--card); padding: 0; display: grid; place-items: center; min-width: 0;
+  transition: transform 0.12s ease, border-color 0.12s;
+}
+.day:hover { transform: translateY(-2px); border-color: var(--pink); }
+.day .num { position: absolute; top: 3px; left: 6px; font-size: 0.78rem; font-weight: 800; color: var(--muted); }
+.day .ball { width: 62%; height: 62%; transform: scale(0); transition: transform 0.18s cubic-bezier(.34,1.56,.64,1); }
+.day[aria-pressed="true"] { border-color: var(--pink); background: var(--pink-soft); }
+.day[aria-pressed="true"] .ball { transform: scale(1); margin-top: 6px; }
+.day[aria-pressed="true"] .num { color: var(--ink); }
+.day .heat { position: absolute; inset: 0; border-radius: 12px; background: var(--mint); pointer-events: none; }
+.day .badge {
+  position: absolute; right: 3px; bottom: 3px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: var(--mint); color: #12352c; font-size: 0.74rem; font-weight: 800; display: grid; place-items: center;
+}
+.day .heat, .day .badge { z-index: 0; }
+.day .num, .day .ball, .day .badge { z-index: 1; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 2px 0; font-size: 0.88rem; color: var(--muted); align-items: center; }
+.legend .dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: -3px; margin-right: 4px; }
+
+.best { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.best-item { background: var(--mint-soft); border-radius: 18px; padding: 12px 14px; min-width: 0; }
+.best-item .when { font-family: var(--display); font-weight: 600; font-size: 1.1rem; }
+.best-item .num { color: var(--muted); font-size: 0.9rem; }
+.names { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.name-chip { background: var(--card); border-radius: 999px; padding: 1px 10px; font-size: 0.85rem; font-weight: 800; overflow-wrap: anywhere; }
+.name-chip.me { background: var(--pink); color: #fff; }
+.empty { color: var(--muted); margin: 0; }
+details { margin-top: 14px; }
+summary { cursor: pointer; font-weight: 800; color: var(--pink); }
+.rows { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.row { display: grid; grid-template-columns: minmax(110px, 150px) 1fr; gap: 10px; align-items: center; }
+.row .bar { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.row .bar i { display: block; height: 100%; background: var(--mint); border-radius: 6px; }
+.row .l { font-size: 0.9rem; font-weight: 800; }
+.row .r { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.row .r span { font-size: 0.85rem; color: var(--muted); }
+.friends { display: flex; flex-wrap: wrap; gap: 8px; }
+.friend { background: var(--sky-soft); border-radius: 999px; padding: 4px 14px; font-weight: 800; overflow-wrap: anywhere; }
+.friend small { color: var(--muted); font-weight: 700; margin-left: 4px; }
+
+/* intro dialog */
+.overlay {
+  position: fixed; inset: 0; z-index: 50; background: rgba(30, 15, 60, 0.55);
+  display: flex; align-items: center; justify-content: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+}
+.modal {
+  background: var(--card); color: var(--ink); border-radius: 28px; padding: 24px; max-width: 460px; width: 100%;
+  border: 3px solid var(--pink); box-shadow: 0 10px 0 rgba(0, 0, 0, 0.18); max-height: 100%; overflow-y: auto;
+}
+.modal h2 { font-size: 1.7rem; color: var(--pink); margin-bottom: 4px; }
+.modal ol { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-direction: column; gap: 12px; counter-reset: s; }
+.modal li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; counter-increment: s; }
+.modal li::before {
+  content: counter(s); width: 34px; height: 34px; border-radius: 50%; background: var(--mint); color: #12352c;
+  display: grid; place-items: center; font-family: var(--display); font-weight: 700;
+}
+.go {
+  width: 100%; border: 0; background: var(--pink); color: #fff; font-family: var(--display); font-weight: 600;
+  font-size: 1.2rem; padding: 14px; border-radius: 18px; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+}
+.go:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18); }
+@media (max-width: 420px) {
+  .card { padding: 14px; }
+  .month { padding: 8px; }
+  .grid { gap: 3px; }
+  .day .badge { min-width: 17px; height: 17px; font-size: 0.68rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day, .day .ball { transition: none; }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="ballg" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#ff9cc9"/>
+      <stop offset="0.55" stop-color="#ff4f9a"/>
+      <stop offset="1" stop-color="#b3206a"/>
+    </radialGradient>
+    <symbol id="ball" viewBox="0 0 40 40">
+      <circle cx="20" cy="20" r="18" fill="url(#ballg)"/>
+      <ellipse cx="13" cy="11" rx="5" ry="3" fill="#fff" opacity="0.45" transform="rotate(-35 13 11)"/>
+      <circle cx="19" cy="14" r="2.2" fill="#5a0f35"/>
+      <circle cx="25" cy="17" r="2.2" fill="#5a0f35"/>
+      <circle cx="21.5" cy="22" r="2.2" fill="#5a0f35"/>
+    </symbol>
+    <symbol id="pin" viewBox="0 0 40 100">
+      <path d="M20 2c6 0 9 5 9 11 0 6-3 9-5 13 3 5 11 15 11 34 0 22-6 34-15 34S5 83 5 61c0-19 8-29 11-34-2-4-5-7-5-14C11 7 14 2 20 2z" fill="#fff" stroke="#2c1d4d" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="13.5" y="25" width="13" height="5" fill="#ff5fa2"/>
+      <rect x="13" y="33" width="14" height="4" fill="#ff5fa2"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="title">
+      <div class="pins" aria-hidden="true">
+        <svg><use href="#pin"/></svg><svg><use href="#pin"/></svg><svg><use href="#pin"/></svg>
+      </div>
+      <div>
+        <h1>Bowling Naptár</h1>
+        <p class="sub">Dec. 10. – jan. 4. · Mikor értek rá?</p>
+      </div>
+    </div>
+    <button class="help-btn" id="helpBtn" type="button">Hogyan működik?</button>
+  </header>
+
+  <section class="card">
+    <div class="step-label"><span class="n">1</span><h2>Ki vagy te?</h2></div>
+    <div class="name-row">
+      <input id="name" type="text" maxlength="30" autocomplete="nickname" placeholder="Írd be a neved (pl. Zsófi)">
+      <span class="status" id="status" role="status">Kapcsolódás…</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="step-label"><span class="n">2</span><h2>Jelöld be, mikor érsz rá</h2></div>
+    <div class="tools">
+      <button class="chip" id="weekends" type="button">Hétvégék</button>
+      <button class="chip" id="all" type="button">Mind</button>
+      <button class="chip" id="none" type="button">Törlés</button>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="months" id="months"></div>
+    <div class="legend">
+      <span><svg width="18" height="18" style="vertical-align:-4px"><use href="#ball"/></svg> ráérek</span>
+      <span><span class="dot" style="background:var(--mint)"></span>mások is érnek rá (a szám megmutatja, hányan)</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="step-label"><span class="n">3</span><h2>Legjobb napok</h2></div>
+    <div id="best"></div>
+    <details>
+      <summary>Minden nap áttekintése</summary>
+      <div class="rows" id="rows"></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <div class="step-label"><span class="n">4</span><h2>Akik már beírták</h2></div>
+    <div class="friends" id="friends"></div>
+  </section>
+</div>
+
+<div class="overlay" id="intro" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <h2 id="introTitle">Szia! Gyere bowlingozni!</h2>
+    <p style="margin:0">Segíts kitalálni, melyik napon jó mindenkinek. Ez így megy:</p>
+    <ol>
+      <li><span>Írd be a <b>neved</b> az első dobozba, hogy lássuk, ki vagy.</span></li>
+      <li><span>A naptárban <b>koppints minden napra</b>, amikor ráérsz. A nap bowlinggolyóvá változik. Újra koppintva visszavonhatod.</span></li>
+      <li><span>Nem kell semmit elmenteni, <b>magától mentődik</b>. Később bármikor visszajöhetsz és módosíthatsz.</span></li>
+      <li><span>Alul látod, <b>melyik nap a legjobb</b>, és hogy kik érnek rá.</span></li>
+    </ol>
+    <button class="go" id="introGo" type="button">Értem, kezdjük!</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var MONTHS = ["január","február","március","április","május","június","július","augusztus","szeptember","október","november","december"];
+  var MON_SHORT = ["jan.","febr.","márc.","ápr.","máj.","jún.","júl.","aug.","szept.","okt.","nov.","dec."];
+  var DOW = ["H","K","Sze","Cs","P","Szo","V"];
+  var DOW_LONG = ["vasárnap","hétfő","kedd","szerda","csütörtök","péntek","szombat"];
+  var START = Date.UTC(2026, 11, 10), END = Date.UTC(2027, 0, 4), DAY = 86400000;
+
+  function key(t) { var d = new Date(t); return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0"); }
+  var days = [];
+  for (var t = START; t <= END; t += DAY) days.push({ t: t, k: key(t), d: new Date(t) });
+  var validKeys = {};
+  days.forEach(function (x) { validKeys[x.k] = true; });
+  function pretty(x) { return MON_SHORT[x.d.getUTCMonth()] + " " + x.d.getUTCDate() + "., " + DOW_LONG[x.d.getUTCDay()]; }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var $ = function (id) { return document.getElementById(id); };
+
+  var me = { name: "", dates: {} };
+  var others = [];
+  var myId = null, db = null, myDoc = null, canWrite = true;
+  var dirty = false, saving = false, timer = null, loaded = false;
+
+  /* intro */
+  var seen = false;
+  try { seen = localStorage.getItem("bowling-intro") === "1"; } catch (e) {}
+  if (!seen) $("intro").hidden = false;
+  function closeIntro() { $("intro").hidden = true; try { localStorage.setItem("bowling-intro", "1"); } catch (e) {} }
+  $("introGo").onclick = closeIntro;
+  $("helpBtn").onclick = function () { $("intro").hidden = false; };
+
+  function setStatus(msg, cls) { var s = $("status"); s.textContent = msg; s.className = "status" + (cls ? " " + cls : ""); }
+  function refreshStatus() {
+    if (!db) return;
+    if (!canWrite) return setStatus("Csak megtekintés", "warn");
+    if (!me.name.trim()) return setStatus("Írd be a neved a mentéshez", "warn");
+    if (saving || dirty) return setStatus("Mentés…");
+    setStatus("Mentve ✓", "ok");
+  }
+
+  /* data */
+  function counts() {
+    var c = {}, who = {};
+    function add(name, dates, isMe) {
+      Object.keys(dates).forEach(function (k) {
+        if (!validKeys[k]) return;
+        c[k] = (c[k] || 0) + 1;
+        (who[k] = who[k] || []).push({ name: name, me: isMe });
+      });
+    }
+    others.forEach(function (o) { add(o.name, o.dates, false); });
+    add(me.name.trim() || "Te", me.dates, true);
+    return { c: c, who: who };
+  }
+  function totalPeople() { return others.length + ((me.name.trim() || Object.keys(me.dates).length) ? 1 : 0); }
+
+  /* render */
+  function renderCalendar(cnt) {
+    var host = $("months"); host.textContent = "";
+    var total = Math.max(totalPeople(), 1);
+    [[2026, 11], [2027, 0]].forEach(function (ym) {
+      var list = days.filter(function (x) { return x.d.getUTCFullYear() === ym[0] && x.d.getUTCMonth() === ym[1]; });
+      if (!list.length) return;
+      var box = el("div", "month");
+      box.appendChild(el("h3", "", ym[0] + ". " + MONTHS[ym[1]]));
+      var g = el("div", "grid");
+      DOW.forEach(function (n) { g.appendChild(el("div", "dow", n)); });
+      var lead = (list[0].d.getUTCDay() + 6) % 7;
+      for (var i = 0; i < lead; i++) g.appendChild(el("div"));
+      list.forEach(function (x) {
+        var on = !!me.dates[x.k], n = cnt.c[x.k] || 0;
+        var b = el("button", "day"); b.type = "button";
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.setAttribute("aria-label", pretty(x) + (on ? ", ráérsz" : "") + (n ? ", " + n + " fő ér rá" : ""));
+        b.dataset.k = x.k;
+        if (n) { var h = el("span", "heat"); h.style.opacity = (0.12 + 0.38 * n / total).toFixed(2); b.appendChild(h); }
+        b.appendChild(el("span", "num", String(x.d.getUTCDate())));
+        var ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg"), u = document.createElementNS(ns, "use");
+        s.setAttribute("class", "ball"); u.setAttribute("href", "#ball"); s.appendChild(u); b.appendChild(s);
+        if (n) b.appendChild(el("span", "badge", String(n)));
+        g.appendChild(b);
+      });
+      box.appendChild(g); host.appendChild(box);
+    });
+    var picked = Object.keys(me.dates).length;
+    $("count").textContent = picked ? picked + " nap kijelölve" : "";
+  }
+  function renderSummary(cnt) {
+    var total = totalPeople();
+    var ranked = days.filter(function (x) { return cnt.c[x.k]; })
+      .sort(function (a, b) { return cnt.c[b.k] - cnt.c[a.k] || a.t - b.t; });
+    var best = $("best"); best.textContent = "";
+    if (!ranked.length) {
+      best.appendChild(el("p", "empty", "Még senki nem jelölt be napot. Légy te az első!"));
+    } else {
+      var top = el("div", "best");
+      ranked.slice(0, 3).forEach(function (x) {
+        var it = el("div", "best-item");
+        it.appendChild(el("div", "when", pretty(x)));
+        it.appendChild(el("div", "num", cnt.c[x.k] + " / " + total + " fő ráér"));
+        var nm = el("div", "names");
+        cnt.who[x.k].forEach(function (w) { nm.appendChild(el("span", "name-chip" + (w.me ? " me" : ""), w.me && !me.name.trim() ? "Te" : w.name)); });
+        it.appendChild(nm); top.appendChild(it);
+      });
+      best.appendChild(top);
+    }
+    var rows = $("rows"); rows.textContent = "";
+    days.forEach(function (x) {
+      var n = cnt.c[x.k] || 0;
+      var r = el("div", "row"); r.appendChild(el("div", "l", pretty(x)));
+      var rr = el("div", "r"), bar = el("div", "bar"), fill = el("i");
+      fill.style.width = (total ? 100 * n / total : 0) + "%"; bar.appendChild(fill);
+      rr.appendChild(bar); rr.appendChild(el("span", "", String(n))); r.appendChild(rr); rows.appendChild(r);
+    });
+    var fr = $("friends"); fr.textContent = "";
+    var all = others.slice();
+    if (me.name.trim()) all.push({ name: me.name.trim(), dates: me.dates });
+    if (!all.length) fr.appendChild(el("p", "empty", "Még senki. Írd be a neved fent!"));
+    all.sort(function (a, b) { return a.name.localeCompare(b.name, "hu"); }).forEach(function (o) {
+      var f = el("span", "friend", o.name);
+      f.appendChild(el("small", "", Object.keys(o.dates).length + " nap"));
+      fr.appendChild(f);
+    });
+  }
+  function render() { var c = counts(); renderCalendar(c); renderSummary(c); refreshStatus(); }
+
+  /* saving */
+  function touch() { dirty = true; render(); if (db && canWrite && myDoc && me.name.trim()) { clearTimeout(timer); timer = setTimeout(save, 700); } }
+  async function save() {
+    if (saving) { timer = setTimeout(save, 400); return; }
+    if (!dirty || !me.name.trim()) return;
+    saving = true; dirty = false; refreshStatus();
+    try {
+      await myDoc.set({ name: me.name.trim(), dates: Object.keys(me.dates).sort(), updated: Date.now() });
+    } catch (e) {
+      dirty = true;
+      if (e && e.code === "invalid_argument") { canWrite = false; }
+      setStatus(canWrite ? "Nem sikerült menteni" : "Csak megtekintés", "warn");
+      saving = false; return;
+    }
+    saving = false;
+    if (dirty) { timer = setTimeout(save, 300); } else refreshStatus();
+  }
+
+  /* events */
+  $("months").addEventListener("click", function (e) {
+    var b = e.target.closest(".day"); if (!b) return;
+    var k = b.dataset.k;
+    if (me.dates[k]) delete me.dates[k]; else me.dates[k] = true;
+    touch();
+  });
+  $("name").addEventListener("input", function (e) { me.name = e.target.value; touch(); });
+  $("weekends").onclick = function () {
+    var we = days.filter(function (x) { var w = x.d.getUTCDay(); return w === 0 || w === 6; });
+    var allOn = we.every(function (x) { return me.dates[x.k]; });
+    we.forEach(function (x) { if (allOn) delete me.dates[x.k]; else me.dates[x.k] = true; });
+    touch();
+  };
+  $("all").onclick = function () { days.forEach(function (x) { me.dates[x.k] = true; }); touch(); };
+  $("none").onclick = function () { me.dates = {}; touch(); };
+
+  render();
+
+  /* connect */
+  (async function () {
+    var user = await claude.use("user");
+    db = await claude.use("db");
+    myId = user ? await user.id() : null;
+    if (!db || !myId) { db = null; setStatus("Jelentkezz be a mentéshez", "warn"); return; }
+    try { if (user.can) { var w = await user.can("data.write"); if (w === false) canWrite = false; } } catch (e) {}
+    myDoc = db.collection("availability").doc(myId);
+    var slow = setTimeout(function () { setStatus("Lassan válaszol a szerver…", "warn"); }, 10000);
+    db.collection("availability").onSnapshot(function (snap) {
+      if (!snap.metadata.fromCache) clearTimeout(slow);
+      others = [];
+      snap.docs.forEach(function (d) {
+        var v = d.data() || {};
+        var dates = {};
+        (Array.isArray(v.dates) ? v.dates : []).forEach(function (k) { if (typeof k === "string") dates[k] = true; });
+        var name = typeof v.name === "string" ? v.name.trim() : "";
+        if (d.id === myId) {
+          if (!loaded && !dirty) {
+            loaded = true; me.name = name; me.dates = dates;
+            $("name").value = name;
+          }
+        } else if (name) others.push({ id: d.id, name: name, dates: dates });
+      });
+      loaded = true;
+      render();
+    }, function () { setStatus("Nem érhető el az adatbázis", "warn"); });
+    refreshStatus();
+  })();
+})();
+</script>
